@@ -219,4 +219,32 @@ describe("Auth DB migrations over a database with data", () => {
       `,
     ).toEqual([{ role: "admin", via_superadmin: true }]);
   });
+
+  it("relabels facturacion's base role as Colaborador without moving its key or its Accesos", async () => {
+    await migrateThrough("0008_cashflow_app");
+    await seedUsers("u-soporte");
+    await sql`
+      INSERT INTO auth_app_access (user_id, app, role)
+      VALUES ('u-soporte', 'facturacion', 'periodista')
+    `;
+
+    await migrateThrough("0009_facturacion_colaborador_label");
+
+    expect(
+      await sql`
+        SELECT key, label, description FROM auth_app_role
+        WHERE app = 'facturacion' ORDER BY rank
+      `,
+    ).toEqual([
+      { key: "periodista", label: "Colaborador", description: "Carga sus propias facturas." },
+      { key: "coordinador", label: "Coordinador", description: "Carga y gestiona a sus colaboradores." },
+      { key: "admin", label: "Admin", description: "Ve y administra todas las facturas." },
+    ]);
+    expect(
+      await sql`
+        SELECT role FROM auth_effective_access
+        WHERE user_id = 'u-soporte' AND app = 'facturacion'
+      `,
+    ).toEqual([{ role: "periodista" }]);
+  });
 });

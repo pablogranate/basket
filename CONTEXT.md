@@ -27,7 +27,7 @@ One identity's Rol de app in one app, the portal included. Having an Acceso is w
 _Avoid_: grant, permiso, allowlist
 
 **Rol de app**:
-What an Acceso allows inside its app, in that app's own words: Externo, Productor or Admin in the portal; Periodista, Coordinador or Admin in facturacion; Lectura, Escritura or Admin elsewhere. Each app declares its roles in the Catálogo de roles and decides what they unlock. Replaced the shared Nivel (lectura/escritura/admin for every app), which is retired.
+What an Acceso allows inside its app, in that app's own words: Externo, Productor or Admin in the portal; Colaborador, Coordinador or Admin in facturacion; Lectura, Escritura or Admin elsewhere. Each app declares its roles in the Catálogo de roles and decides what they unlock. Replaced the shared Nivel (lectura/escritura/admin for every app), which is retired.
 _Avoid_: Nivel, permission, tier, scope
 
 **Catálogo de roles**:
