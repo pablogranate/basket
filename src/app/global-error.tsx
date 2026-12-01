@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 
 import { ErrorFallback } from "@/components/errors/error-fallback";
+import { reloadIfStaleDeploy } from "@/lib/stale-deploy";
 import { captureBoundaryError } from "@/lib/telemetry-browser";
 import "./globals.css";
 
@@ -16,6 +17,9 @@ export default function GlobalError({
   reset: () => void;
 }) {
   useEffect(() => {
+    if (reloadIfStaleDeploy(error)) {
+      return;
+    }
     captureBoundaryError(error, { boundary: "global", digest: error.digest ?? null });
   }, [error]);
 
