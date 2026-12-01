@@ -103,6 +103,9 @@ export const auth = betterAuth({
       adminRoles: ["superadmin"],
     }),
     magicLink({
+      // Plain tokens let an OAuth state value pass as a magic-link token and
+      // sign in as anyone (GHSA-965c-763c-88jm, fixed in better-auth 1.7.7).
+      storeToken: "hashed",
       sendMagicLink: async ({ email, url }) => {
         await sendMagicLinkEmail({ to: email, url });
       },
