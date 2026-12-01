@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 
 import { ErrorFallback } from "@/components/errors/error-fallback";
+import { reloadIfStaleDeploy } from "@/lib/stale-deploy";
 import { captureBoundaryError } from "@/lib/telemetry-browser";
 
 // Root error boundary: a render error below the root layout lands here, goes
@@ -15,6 +16,9 @@ export default function RootError({
   reset: () => void;
 }) {
   useEffect(() => {
+    if (reloadIfStaleDeploy(error)) {
+      return;
+    }
     captureBoundaryError(error, { boundary: "root", digest: error.digest ?? null });
   }, [error]);
 

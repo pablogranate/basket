@@ -15,8 +15,8 @@ importers:
         specifier: git+https://github.com/WencesCapolo/basket-tv-telemetry.git#v0.1.2
         version: https://codeload.github.com/WencesCapolo/basket-tv-telemetry/tar.gz/0edb8cc59eaa75e9ae990b0ee84234df52fe12d7(next@16.4.6(@babel/core@7.29.7)(@types/node@20.19.41)(babel-plugin-react-compiler@1.0.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))
       basket-tv-ui:
-        specifier: https://codeload.github.com/WencesCapolo/basket-tv-ui/tar.gz/refs/tags/v0.7.0
-        version: https://codeload.github.com/WencesCapolo/basket-tv-ui/tar.gz/refs/tags/v0.7.0(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        specifier: https://codeload.github.com/WencesCapolo/basket-tv-ui/tar.gz/refs/tags/v0.9.1
+        version: https://codeload.github.com/WencesCapolo/basket-tv-ui/tar.gz/refs/tags/v0.9.1(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       better-auth:
         specifier: 1.6.33
         version: 1.6.33(drizzle-kit@0.31.10)(drizzle-orm@0.45.2(kysely@0.28.17)(postgres@3.4.9))(next@16.4.6(@babel/core@7.29.7)(@types/node@20.19.41)(babel-plugin-react-compiler@1.0.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(react-dom@19.2.3(react@19.2.3))(react@19.2.3)(vitest@4.1.8(@types/node@20.19.41)(vite@8.0.16(@types/node@20.19.41)(esbuild@0.28.0)(jiti@2.7.0)(tsx@4.23.13)))
@@ -1619,9 +1619,9 @@ packages:
       next:
         optional: true
 
-  basket-tv-ui@https://codeload.github.com/WencesCapolo/basket-tv-ui/tar.gz/refs/tags/v0.7.0:
-    resolution: {tarball: https://codeload.github.com/WencesCapolo/basket-tv-ui/tar.gz/refs/tags/v0.7.0}
-    version: 0.7.0
+  basket-tv-ui@https://codeload.github.com/WencesCapolo/basket-tv-ui/tar.gz/refs/tags/v0.9.1:
+    resolution: {tarball: https://codeload.github.com/WencesCapolo/basket-tv-ui/tar.gz/refs/tags/v0.9.1}
+    version: 0.9.0
     peerDependencies:
       react: '>=19'
       react-dom: '>=19'
@@ -4472,7 +4472,7 @@ snapshots:
     optionalDependencies:
       next: 16.4.6(@babel/core@7.29.7)(@types/node@20.19.41)(babel-plugin-react-compiler@1.0.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
 
-  basket-tv-ui@https://codeload.github.com/WencesCapolo/basket-tv-ui/tar.gz/refs/tags/v0.7.0(react-dom@19.2.3(react@19.2.3))(react@19.2.3):
+  basket-tv-ui@https://codeload.github.com/WencesCapolo/basket-tv-ui/tar.gz/refs/tags/v0.9.1(react-dom@19.2.3(react@19.2.3))(react@19.2.3):
     dependencies:
       react: 19.2.3
       react-dom: 19.2.3(react@19.2.3)
