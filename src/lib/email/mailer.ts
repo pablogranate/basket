@@ -32,7 +32,7 @@ function getTransport(): Transporter {
   return transport;
 }
 
-const APP_NAME = "BasquetPass";
+const APP_NAME = "Basket.tv";
 
 export async function sendMagicLinkEmail({
   to,

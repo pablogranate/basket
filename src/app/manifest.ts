@@ -6,8 +6,8 @@ import type { MetadataRoute } from "next";
 // connection to the portal database and offline caching would only risk stale data.
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "BasquetPass Portal",
-    short_name: "BasquetPass",
+    name: "Basket.tv Portal",
+    short_name: "Basket.tv",
     start_url: "/",
     display: "standalone",
     background_color: "#fafafa",

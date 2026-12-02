@@ -81,7 +81,7 @@ export function Landing({
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src="/Basket.tv horizontal rojo.png"
-          alt="Basquetpass"
+          alt="Basket.tv"
           className="h-8 w-auto max-w-[160px] object-contain object-left select-none"
         />
         <div className="flex items-center gap-4">
@@ -112,7 +112,7 @@ export function Landing({
           Elegí una aplicación
         </h1>
         <p className="mt-2 text-[var(--muted)]">
-          Acceso unificado a las herramientas de Basquetpass.
+          Acceso unificado a las herramientas de Basket.tv.
         </p>
       </div>
 

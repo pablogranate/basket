@@ -1,5 +1,5 @@
 export const PRODUCT_COPY = {
-  appName: "BasquetPass",
+  appName: "Basket.tv",
   portalLabel: "Portal Operativo",
   loginHero: {
     eyebrow: "Operación en vivo",
