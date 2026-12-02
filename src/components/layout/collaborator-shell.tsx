@@ -46,7 +46,7 @@ export function CollaboratorShell({
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src="/basket-tv-horizontal-rojo.png"
-                alt="BasquetPass"
+                alt="Basket.tv"
                 className="h-8 w-auto"
               />
             </div>

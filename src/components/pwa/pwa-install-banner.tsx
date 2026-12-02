@@ -117,7 +117,7 @@ export function PwaInstallBanner() {
   return (
     <div
       role="dialog"
-      aria-label="Agregar BasquetPass a tu inicio"
+      aria-label="Agregar Basket.tv a tu inicio"
       className={cn(
         "fixed inset-x-0 bottom-0 z-50 flex justify-center px-4 pb-[calc(env(safe-area-inset-bottom)+1rem)]",
         "pointer-events-none",
@@ -139,7 +139,7 @@ export function PwaInstallBanner() {
           />
           <div className="min-w-0 flex-1">
             <p className="text-sm font-semibold text-[var(--foreground)]">
-              Agregá BasquetPass a tu inicio
+              Agregá Basket.tv a tu inicio
             </p>
             {mode === "android" ? (
               <p className="mt-0.5 text-sm text-[var(--muted)]">
