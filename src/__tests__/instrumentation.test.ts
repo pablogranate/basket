@@ -39,7 +39,19 @@ describe("onRequestError", () => {
       route: "/match/[id]",
       route_type: "render",
       request_id: undefined,
+      digest: undefined,
     });
+  });
+
+  it("passes the digest the browser's error boundary shows for the same failure", async () => {
+    const error = Object.assign(new Error("boom"), { digest: "3914836991" });
+
+    await onRequestError(error, { path: "/login", method: "GET", headers: {} }, renderContext);
+
+    expect(vi.mocked(telemetry.reportServerError)).toHaveBeenCalledWith(
+      error,
+      expect.objectContaining({ digest: "3914836991" }),
+    );
   });
 
   it("passes the request id of the line the error marked", async () => {

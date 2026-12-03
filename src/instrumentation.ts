@@ -20,7 +20,8 @@ export async function register() {
 
 // Every uncaught error of a render, route handler, server action or the proxy
 // goes to basket-telemetry with the route pattern, never the concrete path
-// (it carries ids), and the request id of the line the error marked. Server
+// (it carries ids), the request id of the line the error marked, and the
+// digest the browser's error boundary reports for the same failure. Server
 // actions built with defineAction catch their own errors and report them there.
 // Next bundles this file into the edge middleware too, and basket-tv-telemetry
 // is Node-only, so it is only loaded dynamically, on Node: a static import
@@ -43,5 +44,6 @@ export const onRequestError: Instrumentation.onRequestError = async (
     route: context.routePath,
     route_type: context.routeType,
     request_id: requestIdOf(error),
+    digest: (error as { digest?: string }).digest,
   });
 };
