@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { withAuth } from "@/lib/api/with-auth";
-import { consumeGuestRateLimit } from "@/lib/api/rate-limit";
+import { consumeGuestRateLimit, getGuestRateLimitKey } from "@/lib/api/rate-limit";
 import { getUserContext } from "@/lib/auth";
 import type { UserContext } from "@/lib/auth";
 import { captureLogLines } from "@/test/fixtures/log-lines";
@@ -80,6 +80,28 @@ describe("withAuth", () => {
     expect(handler).not.toHaveBeenCalled();
   });
 
+  it("requireAccess turns away a signed-in caller without the portal Acceso", async () => {
+    mockedGetUserContext.mockResolvedValue({ ...makeUserContext(), hasAccess: false });
+    const handler = vi.fn();
+
+    const wrapped = withAuth({ route: "/api/example", requireAccess: true }, handler);
+    const response = await wrapped(buildRequest(), noParams);
+
+    expect(response.status).toBe(403);
+    expect(handler).not.toHaveBeenCalled();
+  });
+
+  it("requireAccess lets a caller with the portal Acceso through", async () => {
+    mockedGetUserContext.mockResolvedValue(makeUserContext({ role: "collaborator" }));
+    const handler = makeHandler();
+
+    const wrapped = withAuth({ route: "/api/example", requireAccess: true }, handler);
+    const response = await wrapped(buildRequest(), noParams);
+
+    expect(response.status).toBe(200);
+    expect(handler).toHaveBeenCalledTimes(1);
+  });
+
   it("calls the handler and passes the resolved context through on the success path", async () => {
     const context = makeUserContext({ userId: "user-42", role: "editor" });
     mockedGetUserContext.mockResolvedValue(context);
@@ -153,5 +175,23 @@ describe("consumeGuestRateLimit", () => {
 
     const blocked = await consumeGuestRateLimit(key);
     expect(blocked.allowed).toBe(false);
+  });
+});
+
+describe("getGuestRateLimitKey", () => {
+  it("keys on X-Real-IP and ignores a client-sent X-Forwarded-For", () => {
+    const request = new Request("https://portal.basket-app.test/api/example", {
+      headers: { "x-forwarded-for": "198.51.100.7", "x-real-ip": " 203.0.113.9 " },
+    });
+
+    expect(getGuestRateLimitKey(request)).toBe("203.0.113.9");
+  });
+
+  it("falls back to one shared key without X-Real-IP", () => {
+    const request = new Request("https://portal.basket-app.test/api/example", {
+      headers: { "x-forwarded-for": "198.51.100.7" },
+    });
+
+    expect(getGuestRateLimitKey(request)).toBe("unknown");
   });
 });

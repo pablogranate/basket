@@ -10,6 +10,9 @@ type WithAuthOptions = {
   // The route pattern (`/api/gates/[app]`): the `route` of the request's line.
   route: string;
   capability?: Capability;
+  // Signed-in callers also need the portal Acceso; guests are still governed by
+  // allowGuest.
+  requireAccess?: boolean;
   allowGuest?: boolean;
 };
 
@@ -27,6 +30,14 @@ export function rejectRequest(reason: "no_session" | "no_access" | "invalid_key"
   addFields({ outcome: "rejected", reason });
 }
 
+function isAuthorized(context: UserContext, options: WithAuthOptions) {
+  if (options.requireAccess && !context.hasAccess) {
+    return false;
+  }
+
+  return !options.capability || can(context, options.capability);
+}
+
 export function withAuth<C = RouteContext>(
   options: WithAuthOptions,
   handler: AuthedHandler<C>,
@@ -42,11 +53,7 @@ export function withAuth<C = RouteContext>(
       );
     }
 
-    if (
-      context.userId &&
-      options.capability &&
-      !can(context, options.capability)
-    ) {
+    if (context.userId && !isAuthorized(context, options)) {
       rejectRequest("no_access");
       return NextResponse.json(
         { error: "No tenes permisos para usar este endpoint." },

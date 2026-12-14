@@ -38,7 +38,7 @@ function extractJson(text: string) {
   return text.slice(start, end + 1);
 }
 
-export const POST = withAuth({ route: "/api/ai/speedtest" }, async (request) => {
+export const POST = withAuth({ route: "/api/ai/speedtest", requireAccess: true }, async (request) => {
   const formData = await request.formData();
   const image = formData.get("image");
 

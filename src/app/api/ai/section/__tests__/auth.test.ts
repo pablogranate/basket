@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+// Guests reach this route only with the mi-jornada guest flag on; read at import.
+vi.hoisted(() => {
+  process.env.ALLOW_GUEST_MI_JORNADA = "true";
+});
+
 import {
   isSectionAllowedForContext,
   resolveSectionAiContext,
@@ -18,7 +23,8 @@ vi.mock("@/lib/settings", () => ({
   getGeminiRuntimeConfig: vi.fn(),
 }));
 
-vi.mock("@/lib/api/rate-limit", () => ({
+vi.mock(import("@/lib/api/rate-limit"), async (importOriginal) => ({
+  ...(await importOriginal()),
   consumeGuestRateLimit: vi.fn(),
 }));
 
@@ -51,7 +57,8 @@ function buildRequest(body: Record<string, unknown>) {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      "x-forwarded-for": "203.0.113.9",
+      "x-forwarded-for": "198.51.100.7",
+      "x-real-ip": "203.0.113.9",
     },
     body: JSON.stringify(body),
   });
@@ -84,6 +91,21 @@ describe("api/ai/section POST", () => {
     const response = await POST(buildRequest(refBody()), noParams);
 
     expect(response.status).toBe(429);
+    expect(mockedConsumeGuestRateLimit).toHaveBeenCalledWith("203.0.113.9");
+    expect(mockedResolveContext).not.toHaveBeenCalled();
+    expect(mockedGetGeminiRuntimeConfig).not.toHaveBeenCalled();
+  });
+
+  it("rejects a signed-in caller without the portal Acceso (403)", async () => {
+    mockedGetUserContext.mockResolvedValue({
+      ...makeUserContext({ role: "admin" }),
+      hasAccess: false,
+    });
+    const { POST } = await import("../route");
+
+    const response = await POST(buildRequest(refBody()), noParams);
+
+    expect(response.status).toBe(403);
     expect(mockedResolveContext).not.toHaveBeenCalled();
     expect(mockedGetGeminiRuntimeConfig).not.toHaveBeenCalled();
   });
