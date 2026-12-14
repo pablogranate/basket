@@ -2,7 +2,7 @@ import "server-only";
 
 import { and, eq, isNull } from "drizzle-orm";
 
-import { getEffectiveAccess, retireIdentityInto } from "@/lib/acceso/accesos";
+import { getEffectiveAccess, nameIdentity, retireIdentityInto } from "@/lib/acceso/accesos";
 import { grantPortalRole, PORTAL_APP } from "@/lib/acceso/portal";
 import {
   attachAccessRequestPerson,
@@ -84,6 +84,7 @@ export async function approvePortalAccessRequest(
         },
         authTx,
       );
+      await nameIdentity({ userId: applicant.authUserId, name: input.fullName }, authTx);
       await attachAccessRequestPerson(authTx, {
         id: input.requestId,
         personId: applicant.personId,
@@ -167,6 +168,7 @@ export async function approvePortalAccessRequestMovingFicha(
         { userId: claimed.userId, role: input.accessRole, grantedBy: input.deciderId },
         authTx,
       );
+      await nameIdentity({ userId: claimed.userId, name: input.fullName }, authTx);
       await attachAccessRequestPerson(authTx, {
         id: input.requestId,
         personId: cuenta.personId,

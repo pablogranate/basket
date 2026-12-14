@@ -58,6 +58,7 @@ vi.mock("@/lib/db/client", () => ({
         const rows: unknown[] = [];
         return Object.assign(Promise.resolve(rows), {
           where: () => ({ limit: async () => rows }),
+          innerJoin: () => ({ where: () => ({ limit: async () => rows }) }),
         });
       },
     }),

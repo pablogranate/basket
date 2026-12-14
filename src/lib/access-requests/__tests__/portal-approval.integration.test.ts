@@ -91,6 +91,8 @@ describe("portal approval across the two databases (integration)", () => {
       grantedBy: deciderId,
     });
     expect(await domainRowsFor("ana@example.com")).toEqual({ profiles: 1, people: 1 });
+    const [identity] = await sql`SELECT name FROM auth_user WHERE id = ${applicantId}`;
+    expect(identity).toEqual({ name: "Ana Pérez" });
   });
 
   it("rolls the claim back when the Domain write fails", async () => {

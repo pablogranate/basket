@@ -22,6 +22,7 @@ import {
   grantPortalRole,
   revokePortalRole,
 } from "@/lib/acceso/portal";
+import { nameIdentity } from "@/lib/acceso/accesos";
 import { linkCuentaIdentity, removeCuenta } from "@/lib/acceso/portal-cuenta";
 import { clearProfileCache, requireEditor } from "@/lib/auth";
 import { stampInsert, stampUpdate, writeAudit } from "@/lib/audit";
@@ -118,6 +119,20 @@ async function findPersonSummaryById(personId: string) {
   return rows[0] ?? null;
 }
 
+// Sibling apps show the login's name, not the ficha's: keep them the same.
+async function renameLinkedIdentity(personId: string, fullName: string) {
+  const [linked] = await db
+    .select({ authUserId: profilesTable.authUserId })
+    .from(peopleTable)
+    .innerJoin(profilesTable, eq(profilesTable.id, peopleTable.profileId))
+    .where(eq(peopleTable.id, personId))
+    .limit(1);
+
+  if (linked?.authUserId) {
+    await nameIdentity({ userId: linked.authUserId, name: fullName });
+  }
+}
+
 const upsertPerson = defineAction({
   name: "upsertPersonAction",
   fallbackRedirect: "/people",
@@ -165,6 +180,10 @@ const upsertPerson = defineAction({
       throw new DomainError("No se encontró el registro de personal.");
     }
     const savedPersonId = row.id;
+
+    if (personId) {
+      await renameLinkedIdentity(savedPersonId, payload.full_name);
+    }
 
     // Replace-all the person's functions (matches the stateless form-submit pattern).
     await db
