@@ -92,6 +92,23 @@ export async function grantRole(
     });
 }
 
+// The name sibling apps show for an identity (Facturación's coordinador list).
+// A magic-link login leaves it empty; the ficha's name is the one people know.
+export async function nameIdentity(
+  input: { userId: string; name: string },
+  exec: AuthDbExecutor = authDb,
+): Promise<void> {
+  const name = input.name.trim();
+  if (!name) {
+    return;
+  }
+
+  await exec
+    .update(authUser)
+    .set({ name, updatedAt: new Date() })
+    .where(eq(authUser.id, input.userId));
+}
+
 // Returns whether a row was removed. Denial is immediate: gates read per request.
 // Every revoke leaves who, when and what in auth_audit_log, in the same
 // transaction as the delete.
