@@ -7,7 +7,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { PageMessage } from "@/components/ui/page-message";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { requireUserContext } from "@/lib/auth";
+import { requireDashboardPage } from "@/lib/auth";
 import { SECTION_COPY } from "@/lib/copy";
 import { getRolesData } from "@/lib/data/dashboard";
 import { getRoleCategoryDisplayName, getRoleDisplayName } from "@/lib/display";
@@ -21,7 +21,7 @@ export default async function RolesPage({ searchParams }: PageProps) {
   const resolvedSearchParams = await searchParams;
   const { intent, notice } = parseNotice(resolvedSearchParams);
 
-  const user = await requireUserContext();
+  const user = await requireDashboardPage("/roles");
   const { roles, grouped } = await getRolesData(user);
 
   return (

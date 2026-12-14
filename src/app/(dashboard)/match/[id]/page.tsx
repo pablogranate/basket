@@ -47,7 +47,7 @@ import { PageMessage } from "@/components/ui/page-message";
 import { Select } from "basket-tv-ui";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { Textarea } from "@/components/ui/textarea";
-import { requireUserContext } from "@/lib/auth";
+import { requireDashboardPage } from "@/lib/auth";
 import { ALL_CLUB_OPTIONS, CLUB_COMPETITIONS } from "@/lib/club-catalog";
 import {
   getProductionModeLabel,
@@ -576,7 +576,7 @@ async function MatchDetailContent({
   notice: string | undefined;
   notify: string[];
 }) {
-  const user = await requireUserContext();
+  const user = await requireDashboardPage("/match");
   const redirectTo = `/match/${matchId}`;
   const data = await getMatchDetailData(user, matchId);
 

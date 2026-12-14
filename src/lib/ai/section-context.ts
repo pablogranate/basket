@@ -8,7 +8,8 @@ import {
   type SectionKey,
 } from "@/lib/ai/section-keys";
 import type { UserContext } from "@/lib/auth";
-import { DEFAULT_TIMEZONE, isDashboardPathAllowedForRole } from "@/lib/constants";
+import { DEFAULT_TIMEZONE } from "@/lib/constants";
+import { canReadDashboardPath } from "@/lib/dashboard-access";
 import {
   type CollaboratorAssignmentItem,
   getCollaboratorDayData,
@@ -56,10 +57,7 @@ export function isSectionAllowedForContext(
     return true;
   }
 
-  return (
-    Boolean(ctx.userId) &&
-    isDashboardPathAllowedForRole(SECTION_DASHBOARD_PATH[section], ctx.role)
-  );
+  return canReadDashboardPath(ctx, SECTION_DASHBOARD_PATH[section]);
 }
 
 export function toPeopleAiContext(

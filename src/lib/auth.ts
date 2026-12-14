@@ -13,6 +13,7 @@ import {
 } from "@/lib/acceso/portal";
 import { buildNoAccessPath } from "@/lib/access-requests/no-access";
 import { auth } from "@/lib/auth/server";
+import { decideDashboardRead } from "@/lib/dashboard-access";
 import type { AppRole, ProfileRow } from "@/lib/database.types";
 import { db } from "@/lib/db/client";
 import { profileColumns } from "@/lib/db/rows";
@@ -255,6 +256,27 @@ export async function requireUserContext() {
 
   if (!context.userId) {
     redirect("/login");
+  }
+
+  return context;
+}
+
+// Every dashboard page calls this with its own path, so authorization does not
+// depend on the layout having rendered first.
+export async function requireDashboardPage(path: string): Promise<UserContext> {
+  const context = await getUserContext();
+  const decision = decideDashboardRead(context, path);
+
+  if (decision === "no_session") {
+    redirect("/login");
+  }
+
+  if (decision === "no_access") {
+    redirect(buildNoAccessPath(PORTAL_APP));
+  }
+
+  if (decision === "forbidden_path") {
+    redirect("/mi-jornada");
   }
 
   return context;

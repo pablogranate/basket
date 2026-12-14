@@ -21,7 +21,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PageMessage } from "@/components/ui/page-message";
 import { Textarea } from "@/components/ui/textarea";
-import { requireUserContext, type UserContext } from "@/lib/auth";
+import { requireDashboardPage, type UserContext } from "@/lib/auth";
 import { can, canGrantRole } from "@/lib/roles";
 import { SECTION_COPY } from "@/lib/copy";
 import { getPeopleData } from "@/lib/data/dashboard";
@@ -77,7 +77,7 @@ export default async function PeoplePage({ searchParams }: PageProps) {
   // Nothing but the permission context is awaited here: the people, settings,
   // team-directory and last-sync reads all start unawaited and stream into the
   // Suspense boundary that actually needs them, so none of them gate first paint.
-  const user = await requireUserContext();
+  const user = await requireDashboardPage("/people");
   const peoplePromise = getPeopleData(user);
   const teamCatalogPromise = getTeamPickerCatalog(user);
   const canManageAccess = can(user, "access.manage");

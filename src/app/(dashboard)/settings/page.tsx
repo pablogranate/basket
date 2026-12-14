@@ -12,7 +12,7 @@ import { PageMessage } from "@/components/ui/page-message";
 import { Select } from "basket-tv-ui";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { Textarea } from "@/components/ui/textarea";
-import { requireUserContext } from "@/lib/auth";
+import { requireDashboardPage } from "@/lib/auth";
 import { SECTION_COPY } from "@/lib/copy";
 import { getAccessRequestRecipientConfig } from "@/lib/access-requests/config";
 import { ACCESS_REQUEST_FUNCIONES } from "@/lib/access-requests/constants";
@@ -30,7 +30,7 @@ export default async function SettingsPage({ searchParams }: PageProps) {
   const resolvedSearchParams = await searchParams;
   const { intent, notice } = parseNotice(resolvedSearchParams);
 
-  const user = await requireUserContext();
+  const user = await requireDashboardPage("/settings");
   const isAdmin = can(user, "admin");
   // Settings and the latest announcement are independent — resolve both
   // concurrently.

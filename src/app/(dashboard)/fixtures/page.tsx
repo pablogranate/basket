@@ -5,7 +5,7 @@ import { FixturesAgenda } from "@/components/fixtures/fixtures-agenda";
 import { GridDateStepper } from "@/components/grid/grid-date-stepper";
 import { SectionPageHeader } from "@/components/layout/section-page-header";
 import { Card } from "@/components/ui/card";
-import { requireUserContext } from "@/lib/auth";
+import { requireDashboardPage } from "@/lib/auth";
 import { getFixturesAgenda } from "@/lib/data/fixtures";
 import { db } from "@/lib/db/client";
 import { listFinishedLeagues } from "@/lib/fixtures/finished-leagues";
@@ -52,7 +52,7 @@ export default async function FixturesPage({ searchParams }: PageProps) {
 }
 
 async function FixturesAgendaSection({ month, monthNav }: { month: string; monthNav: ReactNode }) {
-  const user = await requireUserContext();
+  const user = await requireDashboardPage("/fixtures");
   await importLegacyFinishedLeagues(db, {
     actor: user,
     cookie: (await cookies()).get(LEGACY_FINISHED_LEAGUES_COOKIE)?.value,
