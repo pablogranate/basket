@@ -154,12 +154,88 @@ export function getDefaultDashboardHrefForRole(role?: AppRole | null) {
   return COLLABORATOR_DEFAULT_DASHBOARD_HREF;
 }
 
-const BASKET_APP_DOMAINS = ["basket-app.com", "basket-app.localhost"];
+const BASKET_APP_DOMAIN = "basket-app.com";
+const LOCAL_BASKET_APP_DOMAIN = "basket-app.localhost";
+const BASKET_APP_DOMAINS = [BASKET_APP_DOMAIN, LOCAL_BASKET_APP_DOMAIN];
 
-function isBasketAppHostname(hostname: string) {
-  return BASKET_APP_DOMAINS.some(
-    (domain) => hostname === domain || hostname.endsWith(`.${domain}`),
+function isWithinDomain(hostname: string, domain: string) {
+  return hostname === domain || hostname.endsWith(`.${domain}`);
+}
+
+function isAllowedAbsoluteOrigin(url: URL) {
+  if (url.username || url.password) {
+    return false;
+  }
+
+  if (url.protocol === "https:") {
+    return (
+      isWithinDomain(url.hostname, BASKET_APP_DOMAIN) ||
+      isWithinDomain(url.hostname, LOCAL_BASKET_APP_DOMAIN)
+    );
+  }
+
+  return (
+    url.protocol === "http:" &&
+    isWithinDomain(url.hostname, LOCAL_BASKET_APP_DOMAIN)
   );
+}
+
+const MAX_DECODE_PASSES = 3;
+const SAME_ORIGIN_PROBE = "https://same-origin.invalid";
+
+// Fully percent-decodes, so encoded slashes, backslashes and control
+// characters are judged the way a lenient browser or proxy would read them.
+function decodeRepeatedly(raw: string): string | null {
+  let current = raw;
+
+  for (let pass = 0; pass < MAX_DECODE_PASSES; pass += 1) {
+    let next: string;
+    try {
+      next = decodeURIComponent(current);
+    } catch {
+      return null;
+    }
+
+    if (next === current) {
+      return current;
+    }
+    current = next;
+  }
+
+  return current;
+}
+
+function hasBackslashOrControlChar(value: string) {
+  for (const char of value) {
+    const code = char.charCodeAt(0);
+    if (char === "\\" || code <= 0x1f || code === 0x7f) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function hasUnsafeRedirectChars(raw: string) {
+  if (/\s/.test(raw) || hasBackslashOrControlChar(raw)) {
+    return true;
+  }
+
+  const decoded = decodeRepeatedly(raw);
+  return decoded === null || hasBackslashOrControlChar(decoded);
+}
+
+export function sanitizeRelativePath(raw?: string | null): string | null {
+  if (!raw || !raw.startsWith("/") || hasUnsafeRedirectChars(raw)) {
+    return null;
+  }
+
+  const decoded = decodeRepeatedly(raw);
+  if (!decoded || decoded.startsWith("//")) {
+    return null;
+  }
+
+  const resolved = new URL(raw, SAME_ORIGIN_PROBE);
+  return resolved.origin === SAME_ORIGIN_PROBE ? raw : null;
 }
 
 export function sanitizeRedirectTo(raw?: string | null): string | null {
@@ -167,24 +243,19 @@ export function sanitizeRedirectTo(raw?: string | null): string | null {
     return null;
   }
 
-  // Relative in-app path — safe, but reject protocol-relative "//host".
-  if (raw.startsWith("/") && !raw.startsWith("//")) {
-    return raw;
+  if (raw.startsWith("/")) {
+    return sanitizeRelativePath(raw);
   }
 
-  try {
-    const url = new URL(raw);
-    if (
-      (url.protocol === "https:" || url.protocol === "http:") &&
-      isBasketAppHostname(url.hostname)
-    ) {
-      return raw;
-    }
-  } catch {
+  if (hasUnsafeRedirectChars(raw)) {
     return null;
   }
 
-  return null;
+  try {
+    return isAllowedAbsoluteOrigin(new URL(raw)) ? raw : null;
+  } catch {
+    return null;
+  }
 }
 
 const APEX_HOSTS = new Set(["basket-app.com", "basket-app.localhost"]);
