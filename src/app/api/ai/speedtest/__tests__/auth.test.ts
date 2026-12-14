@@ -40,6 +40,19 @@ describe("api/ai/speedtest POST auth", () => {
     expect(mockedGetGeminiRuntimeConfig).not.toHaveBeenCalled();
   });
 
+  it("returns 403 for a signed-in user without the portal Acceso", async () => {
+    mockedGetUserContext.mockResolvedValue({
+      ...makeUserContext({ role: "editor" }),
+      hasAccess: false,
+    });
+    const { POST } = await import("../route");
+
+    const response = await POST(buildRequest(), noParams);
+
+    expect(response.status).toBe(403);
+    expect(mockedGetGeminiRuntimeConfig).not.toHaveBeenCalled();
+  });
+
   it("runs the handler for an authenticated user (reaches Gemini config read)", async () => {
     mockedGetUserContext.mockResolvedValue(makeUserContext({ role: "editor" }));
     mockedGetGeminiRuntimeConfig.mockResolvedValue({

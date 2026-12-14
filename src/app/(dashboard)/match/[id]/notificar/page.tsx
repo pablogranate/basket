@@ -15,7 +15,7 @@ import { MatchNotificationWorkspace } from "@/components/match/match-notificatio
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { PageMessage } from "@/components/ui/page-message";
-import { requireUserContext } from "@/lib/auth";
+import { requireDashboardPage } from "@/lib/auth";
 import { getProductionModeLabel } from "@/lib/constants";
 import { getMatchDetailData } from "@/lib/data/dashboard";
 import { formatMatchDate, formatMatchTime } from "@/lib/date";
@@ -63,7 +63,7 @@ export default async function MatchNotifyPage({ params, searchParams }: PageProp
   const resolvedSearchParams = await searchParams;
   const { intent, notice } = parseNotice(resolvedSearchParams);
 
-  const user = await requireUserContext();
+  const user = await requireDashboardPage("/match");
 
   if (!user.canEdit) {
     return (

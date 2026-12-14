@@ -5,7 +5,7 @@ import { ExternalLink, Globe, Instagram, Mail, MapPinned, MessageCircle, ShieldA
 
 import { TeamLogoMark } from "@/components/team-logo-mark";
 import { Card } from "@/components/ui/card";
-import { getUserContext } from "@/lib/auth";
+import { requireDashboardPage } from "@/lib/auth";
 import { getPeopleContactList } from "@/lib/data/dashboard";
 import {
   buildTeamResponsibleLookup,
@@ -22,8 +22,8 @@ import { buildWhatsAppUrl } from "@/lib/utils";
 // DB round-trip.
 const loadResponsibleContact = cache(
   async (teamName: string, manager: string | null) => {
-    const user = await getUserContext();
-    const people = user.userId ? await getPeopleContactList(user) : [];
+    const user = await requireDashboardPage("/teams");
+    const people = await getPeopleContactList(user);
     return getTeamResponsibleContact(
       teamName,
       manager,
@@ -131,7 +131,7 @@ function ExternalLinkItem({
 
 export default async function TeamDetailPage({ params }: PageProps) {
   const { slug } = await params;
-  const user = await getUserContext();
+  const user = await requireDashboardPage("/teams");
   const team = await getTeamFromDbBySlug(user, slug);
 
   if (!team) {

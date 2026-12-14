@@ -9,6 +9,12 @@ const guestLimiter = new RateLimiterMemory({
   duration: GUEST_RATE_LIMIT_DURATION_SECONDS,
 });
 
+// nginx overwrites X-Real-IP with the peer address; X-Forwarded-For is
+// appended to whatever the client sent, so it cannot key a limit.
+export function getGuestRateLimitKey(request: Request): string {
+  return request.headers.get("x-real-ip")?.trim() || "unknown";
+}
+
 export type GuestRateLimitResult = {
   allowed: boolean;
   remainingPoints: number;

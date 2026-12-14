@@ -3,7 +3,9 @@ import { describe, expect, it } from "vitest";
 import {
   resolvePostLoginDestination,
   sanitizeRedirectTo,
+  sanitizeRelativePath,
 } from "@/lib/constants";
+import { sanitizeRedirectTo as sanitizeActionRedirect } from "@/lib/search-params";
 
 describe("sanitizeRedirectTo", () => {
   it("keeps a relative in-app path but rejects an external absolute URL", () => {
@@ -41,6 +43,39 @@ describe("sanitizeRedirectTo", () => {
     expect(sanitizeRedirectTo("https://notbasket-app.com/")).toBeNull();
   });
 
+  it.each([
+    "/\\evil.com",
+    "/\\/evil.com",
+    "/%5Cevil.com",
+    "/%5C%5Cevil.com",
+    "/%2F/evil.com",
+    "/%2f%2fevil.com",
+    "/%252F%252Fevil.com",
+    "/%09/evil.com",
+    "/\t/evil.com",
+    "/%0d%0a/evil.com",
+    "/ /evil.com",
+    " /grid",
+    "/grid%E0%A4%A",
+  ])("rejects a path that could leave the origin: %j", (target) => {
+    expect(sanitizeRedirectTo(target)).toBeNull();
+    expect(sanitizeRelativePath(target)).toBeNull();
+  });
+
+  it("keeps ordinary paths with encoded query values", () => {
+    expect(sanitizeRedirectTo("/people?q=juan%20perez&tab=1")).toBe(
+      "/people?q=juan%20perez&tab=1",
+    );
+    expect(sanitizeRedirectTo("/match/abc#notas")).toBe("/match/abc#notas");
+  });
+
+  it("rejects plain http, credentials and unsafe characters on absolute URLs", () => {
+    expect(sanitizeRedirectTo("http://portal.basket-app.com/grid")).toBeNull();
+    expect(sanitizeRedirectTo("https://user@portal.basket-app.com/")).toBeNull();
+    expect(sanitizeRedirectTo("https://evil.com\\@portal.basket-app.com/")).toBeNull();
+    expect(sanitizeRedirectTo("https://portal.basket-app.com/%0d%0aSet-Cookie:x")).toBeNull();
+  });
+
   it("treats missing input as no redirect", () => {
     expect(sanitizeRedirectTo(undefined)).toBeNull();
     expect(sanitizeRedirectTo("")).toBeNull();
@@ -72,5 +107,14 @@ describe("resolvePostLoginDestination", () => {
 
   it("falls back to portal / off the basket-app hosts, where there is no apex", () => {
     expect(resolvePostLoginDestination({ redirectTo: null, apexUrl: null })).toBe("/");
+  });
+});
+
+describe("action redirect targets", () => {
+  it("falls back when the target could leave the origin", () => {
+    expect(sanitizeActionRedirect("/\\evil.com", "/grid")).toBe("/grid");
+    expect(sanitizeActionRedirect("//evil.com", "/grid")).toBe("/grid");
+    expect(sanitizeActionRedirect("https://evil.com", "/grid")).toBe("/grid");
+    expect(sanitizeActionRedirect("/people?tab=2", "/grid")).toBe("/people?tab=2");
   });
 });

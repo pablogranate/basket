@@ -7,21 +7,12 @@ import {
   resolveSectionAiContext,
 } from "@/lib/ai/section-context";
 import { sectionRefSchema } from "@/lib/ai/section-keys";
-import { consumeGuestRateLimit } from "@/lib/api/rate-limit";
+import { consumeGuestRateLimit, getGuestRateLimitKey } from "@/lib/api/rate-limit";
 import { withAuth } from "@/lib/api/with-auth";
 import { AI_COPY } from "@/lib/copy";
+import { appEnv } from "@/lib/env";
 import { getGeminiRuntimeConfig } from "@/lib/settings";
 import { upstreamDetail } from "@/lib/log";
-
-function getClientKey(request: Request) {
-  const forwarded = request.headers.get("x-forwarded-for");
-
-  if (forwarded) {
-    return forwarded.split(",")[0]?.trim() || "unknown";
-  }
-
-  return request.headers.get("x-real-ip")?.trim() || "unknown";
-}
 
 // `contextRef` is the server-rebuild path (dashboard pages); `context` is the
 // legacy client-posted blob (client-only workspaces). Exactly one is expected.
@@ -44,9 +35,13 @@ type GeminiResponse = {
   }>;
 };
 
-export const POST = withAuth({ route: "/api/ai/section", allowGuest: true }, async (request, ctx) => {
+export const POST = withAuth({
+  route: "/api/ai/section",
+  requireAccess: true,
+  allowGuest: appEnv.allowGuestMiJornadaAccess,
+}, async (request, ctx) => {
   if (!ctx.userId) {
-    const limit = await consumeGuestRateLimit(getClientKey(request));
+    const limit = await consumeGuestRateLimit(getGuestRateLimitKey(request));
 
     if (!limit.allowed) {
       return NextResponse.json(

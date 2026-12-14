@@ -9,7 +9,7 @@ import { TeamsLeagueTabs } from "@/components/teams/teams-league-tabs";
 import { TeamsSearchField } from "@/components/teams/teams-search-field";
 import { TeamsWorkspaceClient } from "@/components/teams/teams-workspace-client";
 import { TeamLogoResolutionProvider } from "@/components/team-logo-resolution-context";
-import { getUserContext } from "@/lib/auth";
+import { requireDashboardPage } from "@/lib/auth";
 import { SECTION_COPY } from "@/lib/copy";
 import { isCollaboratorLimitedRole } from "@/lib/constants";
 import type { UserContext } from "@/lib/auth";
@@ -42,7 +42,7 @@ import {
 // the first flushed chunk. Everything that needs the directory — the tabs, the
 // cards — awaits the same promise behind its own Suspense boundary.
 export default async function TeamsPage() {
-  const user = await getUserContext();
+  const user = await requireDashboardPage("/teams");
   const canManageTeams = user.canEdit && !isCollaboratorLimitedRole(user.role);
   const teamsPromise = getTeamDirectory(user);
   // Both regions need the tabs: the tab strip to render them, the cards to
@@ -135,7 +135,7 @@ async function TeamsDirectoryRegion({
   const [teams, tabs, people] = await Promise.all([
     teamsPromise,
     tabsPromise,
-    user.userId ? getPeopleContactList(user) : Promise.resolve([]),
+    getPeopleContactList(user),
   ]);
   // The responsible of a team depends only on the directory and the people
   // table, never on the client-side league/query filter — so it is resolved

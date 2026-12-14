@@ -33,7 +33,7 @@ import {
   serializeGridSearchParams,
   toStringGridSearchParams,
 } from "@/lib/grid/nav-hrefs";
-import { requireUserContext } from "@/lib/auth";
+import { requireDashboardPage } from "@/lib/auth";
 import {
   GRID_DISPLAY_COOKIE,
   normalizeGridDisplay,
@@ -70,7 +70,7 @@ export default async function GridPage({ searchParams }: PageProps) {
   const resolvedSearchParams = await searchParams;
   const { intent, notice } = parseNotice(resolvedSearchParams);
 
-  const user = await requireUserContext();
+  const user = await requireDashboardPage("/grid");
   const storedDisplay = normalizeGridDisplay(
     (await cookies()).get(GRID_DISPLAY_COOKIE)?.value,
   );

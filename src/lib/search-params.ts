@@ -2,7 +2,12 @@ import {
   getDateInputValue,
   getMonthInputValue,
 } from "@/lib/date";
-import { DEFAULT_TIMEZONE, getProductionModeLabel, normalizeProductionMode } from "@/lib/constants";
+import {
+  DEFAULT_TIMEZONE,
+  getProductionModeLabel,
+  normalizeProductionMode,
+  sanitizeRelativePath,
+} from "@/lib/constants";
 
 type RawSearchParams =
   | Record<string, string | string[] | undefined>
@@ -101,9 +106,5 @@ export function sanitizeRedirectTo(
   redirectTo: string | null | undefined,
   fallback = "/grid",
 ) {
-  if (!redirectTo || !redirectTo.startsWith("/")) {
-    return fallback;
-  }
-
-  return redirectTo;
+  return sanitizeRelativePath(redirectTo) ?? fallback;
 }

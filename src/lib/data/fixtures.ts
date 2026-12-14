@@ -4,6 +4,7 @@ import { and, asc, eq, gte, lte } from "drizzle-orm";
 import { formatInTimeZone } from "date-fns-tz";
 
 import type { UserContext } from "@/lib/auth";
+import { assertDashboardRead } from "@/lib/dashboard-access";
 import { db } from "@/lib/db/client";
 import { fixtures as fixturesTable, matches as matchesTable } from "@/lib/db/schema";
 import { DEFAULT_TIMEZONE } from "@/lib/constants";
@@ -47,7 +48,7 @@ export type FixturePartido = {
 };
 
 export async function getFixturesAgenda(ctx: UserContext, { now, month }: { now: Date; month: string }) {
-  void ctx;
+  assertDashboardRead(ctx, "/fixtures");
   const today = fixtureToday(now);
   const { from, to } = fixtureMonthRange(month);
 

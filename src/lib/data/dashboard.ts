@@ -27,6 +27,7 @@ import {
   toDateKey,
 } from "@/lib/date";
 import type { UserContext } from "@/lib/auth";
+import { assertDashboardRead } from "@/lib/dashboard-access";
 import { db } from "@/lib/db/client";
 import {
   assignmentColumns,
@@ -82,7 +83,7 @@ type PersonAssignmentSummary = {
 };
 
 export async function getGridData(ctx: UserContext, filters: GridFilters) {
-  void ctx;
+  assertDashboardRead(ctx, "/grid");
   const window = resolveDateWindow({
     view: filters.view,
     date: filters.date,
@@ -282,7 +283,7 @@ const UUID_PATTERN =
 // null when there is no such match (a malformed id included); a failed query
 // throws.
 export async function getMatchDetailData(ctx: UserContext, matchId: string) {
-  void ctx;
+  assertDashboardRead(ctx, "/match");
 
   if (!UUID_PATTERN.test(matchId)) {
     return null;
@@ -537,7 +538,7 @@ async function getAssignmentConflicts(params: {
 }
 
 export async function getPeopleData(ctx: UserContext): Promise<PersonListItem[]> {
-  void ctx;
+  assertDashboardRead(ctx, "/people");
   const now = new Date();
   // Bound the assignments read to matches that could still be current. The
   // count only cares about matches whose end is >= now; a 1-day lower bound on
@@ -692,7 +693,7 @@ export async function getPeopleData(ctx: UserContext): Promise<PersonListItem[]>
 export async function getPeopleContactList(
   ctx: UserContext,
 ): Promise<TeamResponsiblePerson[]> {
-  void ctx;
+  assertDashboardRead(ctx, "/teams");
   const [rows, teamsData] = await Promise.all([
     db
       .select({
@@ -738,7 +739,7 @@ export async function getRolesData(ctx: UserContext): Promise<{
   roles: RoleRow[];
   grouped: Array<{ category: string; roles: RoleRow[] }>;
 }> {
-  void ctx;
+  assertDashboardRead(ctx, "/roles");
   const rows = await db
     .select(roleColumns)
     .from(rolesTable)
