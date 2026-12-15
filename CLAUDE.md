@@ -181,6 +181,10 @@ The shell and the look shared by the basket-app.com apps live in one package, [`
 - Only styling specific to this app belongs here, next to the `@import "basket-tv-ui/estilos.css"`.
 - The Portal's own styling: the `--page-canvas`, `--page-footer-bg`, `--surface-muted` and `--panel-shadow` tokens and the `.mc-*` match-card classes in `src/app/globals.css`; the primitives in `src/components/ui`; `MarcoDelPortal` (`src/components/layout/marco-del-portal.tsx`, which fills `Marco` with the role-filtered nav), `UserProfileChip` (photo upload) and the server-action logout form in the header; and `CollaboratorShell`, the limited-role shell with the bottom tab bar.
 
+## In-app help
+
+Changing a screen, a route or a permission? Update `docs/ayuda/` in the same PR: the in-app assistant answers only from it (basket-telemetry ADR 0006).
+
 ## Architecture
 
 ## System Overview
