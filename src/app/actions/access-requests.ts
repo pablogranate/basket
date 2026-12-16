@@ -12,7 +12,7 @@ import {
 } from "@/lib/actions/parse/access-requests";
 import { defineAction } from "@/lib/actions/define-action";
 import { listCatalogApps } from "@/lib/acceso/accesos";
-import { resolveRequestApp } from "@/lib/acceso/catalog";
+import { resolveRequestApps } from "@/lib/acceso/catalog";
 import { PORTAL_APP } from "@/lib/acceso/portal";
 import { buildNoAccessPath } from "@/lib/access-requests/no-access";
 import { notifyAccessRequest } from "@/lib/access-requests/notify";
@@ -44,6 +44,8 @@ import { telemetry } from "@/lib/telemetry";
 import { DomainError } from "@/lib/errors";
 import { reportError } from "@/lib/log";
 
+type SubmittedRequest = Parameters<typeof submitAccessRequest>[1];
+
 const REQUEST_REVALIDATE_PATHS = [
   "/",
   "/no-access",
@@ -62,43 +64,64 @@ const submit = defineAction({
       throw new DomainError("Necesitás iniciar sesión para pedir acceso.");
     }
 
-    const apps = await listCatalogApps();
-    const app = resolveRequestApp(
-      input.app,
-      apps.map((entry) => entry.key),
+    const catalog = await listCatalogApps();
+    const apps = resolveRequestApps(
+      input.apps,
+      catalog.map((entry) => entry.key),
     );
-    const appLabel = apps.find((entry) => entry.key === app)?.label ?? app;
-    const funcion = checkAccessRequestFuncion({ app, funcion: input.funcion });
-    const redirectTo = buildNoAccessPath(app);
+    const redirectTo = buildNoAccessPath(apps);
 
-    if (!funcion.ok) {
-      return { error: funcion.error, redirectTo };
+    if (apps.length === 0) {
+      return { error: "Elegí a qué querés entrar.", redirectTo };
     }
 
-    const request = {
-      fullName: input.fullName,
-      phone: input.phone,
-      funcion: funcion.funcion,
-      ciudad: input.ciudad,
-      mensaje: input.mensaje,
-    };
-    const { email } = await submitAccessRequest(authDb, {
-      ...request,
-      userId: ctx.userId,
-      app,
-      email: ctx.email,
+    const requests: Array<Omit<SubmittedRequest, "userId" | "email">> = [];
+    for (const app of apps) {
+      const funcion = checkAccessRequestFuncion({ app, funcion: input.funcion });
+
+      if (!funcion.ok) {
+        return { error: funcion.error, redirectTo };
+      }
+
+      requests.push({
+        app,
+        fullName: input.fullName,
+        phone: input.phone,
+        funcion: funcion.funcion,
+        ciudad: input.ciudad,
+        mensaje: input.mensaje,
+      });
+    }
+
+    const userId = ctx.userId;
+    const email = ctx.email;
+    // One form, one Solicitud per app: all of them or none.
+    const submitted = await authDb.transaction(async (tx) => {
+      const rows = [];
+      for (const request of requests) {
+        rows.push(await submitAccessRequest(tx, { ...request, userId, email }));
+      }
+      return rows;
     });
 
-    const accessRequest = { app, role: funcion.funcion };
-    telemetry.trackServerEvent("access_request_submitted", ctx.userId, accessRequest);
-    addFields({ access_request: accessRequest });
+    for (const [index, request] of requests.entries()) {
+      telemetry.trackServerEvent("access_request_submitted", userId, {
+        app: request.app,
+        role: request.funcion,
+      });
 
-    // The request is persisted; the notification is best-effort on purpose.
-    try {
-      await notifyAccessRequest({ ...request, app, appLabel, email });
-    } catch (error) {
-      reportError(error, "submitAccessRequestAction");
+      // The request is persisted; the notification is best-effort on purpose.
+      try {
+        await notifyAccessRequest({
+          ...request,
+          appLabel: catalog.find((entry) => entry.key === request.app)?.label ?? request.app,
+          email: submitted[index]!.email,
+        });
+      } catch (error) {
+        reportError(error, "submitAccessRequestAction");
+      }
     }
+    addFields({ access_request: { apps: apps.join(","), count: apps.length } });
 
     return {
       notice: "Solicitud enviada. Te avisamos por correo cuando se apruebe.",

@@ -8,20 +8,23 @@ import { Textarea } from "@/components/ui/textarea";
 import { ACCESS_REQUEST_FUNCIONES } from "@/lib/access-requests/constants";
 import { buildNoAccessPath } from "@/lib/access-requests/no-access";
 
-// One form for every app's Solicitud; only the portal asks for a Función.
+// One form files a Solicitud per app asked for; only the portal asks for a
+// Función.
 export function AccessRequestForm({
   email,
-  app,
+  apps,
   asksFuncion,
 }: {
   email: string;
-  app: string;
+  apps: ReadonlyArray<string>;
   asksFuncion: boolean;
 }) {
   return (
     <form action={submitAccessRequestAction} className="space-y-4 text-left">
-      <input type="hidden" name="redirectTo" value={buildNoAccessPath(app)} />
-      <input type="hidden" name="app" value={app} />
+      <input type="hidden" name="redirectTo" value={buildNoAccessPath(apps)} />
+      {apps.map((app) => (
+        <input key={app} type="hidden" name="app" value={app} />
+      ))}
 
       <div className="space-y-1.5">
         <label

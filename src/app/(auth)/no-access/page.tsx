@@ -1,8 +1,9 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { Clock3, LogOut, ShieldAlert, Video } from "lucide-react";
+import { ChevronLeft, Clock3, LogOut, ShieldAlert, Video } from "lucide-react";
 
 import { AccessRequestForm } from "@/components/access-requests/access-request-form";
+import { AppPickerClient } from "@/components/access-requests/app-picker-client";
 import { PageMessage } from "@/components/ui/page-message";
 import {
   getEffectiveAccess,
@@ -12,13 +13,15 @@ import {
 import {
   appSubdomain,
   launcherApps,
+  pickableRequestLabel,
   requestAsksFuncion,
-  resolveRequestApp,
+  resolveRequestApps,
 } from "@/lib/acceso/catalog";
 import { PORTAL_APP } from "@/lib/acceso/portal";
 import {
   reportNoAccess,
   resolveNoAccessView,
+  type NoAccessView,
 } from "@/lib/access-requests/no-access";
 import { getOwnAccessRequest } from "@/lib/access-requests/requests";
 import { getUserContext } from "@/lib/auth";
@@ -38,8 +41,9 @@ type PageProps = {
 };
 
 // The Solicitud form for every app (the portal is the only auth server, ADR
-// 0009). `?app=` comes from the sibling that sent the person here; it only
-// picks which Solicitud to show or file, never what anyone may enter.
+// 0009). `?app=` (repeatable) comes from the sibling that sent the person
+// here or from the picker; it only picks which Solicitudes to show or file,
+// never what anyone may enter. Without it, the person picks.
 export default async function NoAccessPage({ searchParams }: PageProps) {
   const context = await getUserContext();
 
@@ -47,43 +51,58 @@ export default async function NoAccessPage({ searchParams }: PageProps) {
     redirect("/login");
   }
 
+  const userId = context.userId;
   const resolvedSearchParams = await searchParams;
   const { intent, notice } = parseNotice(resolvedSearchParams);
   const catalog = await listCatalogApps();
-  const app = resolveRequestApp(
-    typeof resolvedSearchParams.app === "string" ? resolvedSearchParams.app : null,
+  const asked = resolvedSearchParams.app;
+  const apps = resolveRequestApps(
+    asked === undefined ? [] : typeof asked === "string" ? [asked] : asked,
     catalog.map((entry) => entry.key),
   );
-  const appLabel = catalog.find((entry) => entry.key === app)?.label ?? app;
-  const isPortal = app === PORTAL_APP;
+  const labelOf = (app: string) =>
+    pickableRequestLabel(app) ?? catalog.find((entry) => entry.key === app)?.label ?? app;
 
-  const [holdsApp, own, access] = await Promise.all([
-    isPortal
-      ? context.hasAccess
-      : getEffectiveAccess(context.userId, app).then(Boolean),
-    getOwnAccessRequest(authDb, { userId: context.userId, app }),
-    listEffectiveAccessForUser(context.userId),
+  const [standings, access] = await Promise.all([
+    Promise.all(
+      apps.map(async (app) => {
+        const [holds, own] = await Promise.all([
+          app === PORTAL_APP
+            ? context.hasAccess
+            : getEffectiveAccess(userId, app).then(Boolean),
+          getOwnAccessRequest(authDb, { userId, app }),
+        ]);
+        return { app, holds, pending: own.pending, request: own.request };
+      }),
+    ),
+    listEffectiveAccessForUser(userId),
   ]);
-  const view = resolveNoAccessView({ holdsApp, pending: own.pending });
-  reportNoAccess({ userId: context.userId, app, view });
+  const view = resolveNoAccessView(standings);
+  reportNoAccess({ userId, view });
   const host = getRequestHost(await headers());
 
-  if (view === "forward") {
+  if (view.kind === "forward") {
     redirect(
-      isPortal
+      view.app === PORTAL_APP
         ? getDefaultDashboardHrefForRole(context.role)
-        : (buildAppUrlFromAnyHost(host, appSubdomain(app)) ?? "/"),
+        : (buildAppUrlFromAnyHost(host, appSubdomain(view.app)) ?? "/"),
     );
   }
 
-  const request = view === "pending" ? own.request : null;
-  // Asking for one app never hides the others: the directory lists them.
+  const shownApps = view.kind === "pick" ? [] : view.apps;
+  const request =
+    view.kind === "pending"
+      ? (standings.find((standing) => standing.pending)?.request ?? null)
+      : null;
+  const appsLabel = shownApps.map(labelOf).join(" y ");
+  // Asking for some apps never hides the others: the directory lists them.
   const holdsOtherApps = launcherApps({
     hasPortalAccess: context.hasAccess,
     apps: access.map((row) => row.app),
-  }).some((held) => held !== app);
+  }).some((held) => !apps.includes(held));
   const directoryUrl = holdsOtherApps ? buildApexUrl(host) : null;
-  const deciders = isPortal ? "un productor o admin" : `un admin de ${appLabel}`;
+  const canChange =
+    view.kind === "form" && shownApps.every((app) => pickableRequestLabel(app));
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-[var(--background)] px-6 py-8">
@@ -98,8 +117,18 @@ export default async function NoAccessPage({ searchParams }: PageProps) {
         </div>
 
         <div className="rounded-[22px] border border-[var(--border)] bg-[var(--surface)] p-7 text-center shadow-[0_12px_34px_rgba(28,13,16,0.05)] sm:p-8">
+          {canChange ? (
+            <a
+              href="/no-access"
+              className="-mt-2 mb-4 flex items-center gap-1 text-sm font-semibold text-[var(--muted)] hover:text-[var(--foreground)]"
+            >
+              <ChevronLeft className="size-4" />
+              Cambiar
+            </a>
+          ) : null}
+
           <div className="mx-auto mb-5 flex size-14 items-center justify-center rounded-2xl bg-[var(--accent-soft)] text-[var(--accent)]">
-            {request ? (
+            {view.kind === "pending" ? (
               <Clock3 className="size-7" />
             ) : (
               <ShieldAlert className="size-7" />
@@ -107,20 +136,25 @@ export default async function NoAccessPage({ searchParams }: PageProps) {
           </div>
 
           <h1 className="text-[1.6rem] font-black leading-tight tracking-tight text-[var(--foreground)]">
-            {request ? "Solicitud en revisión" : `Pedí acceso a ${appLabel}`}
+            {headingFor(view, appsLabel)}
           </h1>
           <p className="mt-3 text-sm leading-relaxed text-[var(--muted)]">
-            {request
-              ? `La tiene que aprobar ${deciders}. Te avisamos por correo cuando esté lista.`
-              : `Completá tus datos y ${deciders} va a revisar tu solicitud.`}
+            {subheadingFor(view, shownApps, appsLabel)}
           </p>
 
           <div className="mt-5 text-left">
             <PageMessage intent={intent} message={notice} />
           </div>
 
-          {request ? (
+          {view.kind === "pick" ? (
+            <div className="mt-5">
+              <AppPickerClient />
+            </div>
+          ) : null}
+
+          {view.kind === "pending" && request ? (
             <dl className="mt-5 space-y-2 rounded-[var(--panel-radius)] border border-[var(--border)] bg-[var(--background-soft)] px-4 py-3 text-left text-sm">
+              <PendingRow label="Aplicación" value={appsLabel} />
               <PendingRow label="Nombre" value={request.full_name} />
               <PendingRow label="Correo" value={request.email} />
               <PendingRow label="Teléfono" value={request.phone} />
@@ -134,15 +168,17 @@ export default async function NoAccessPage({ searchParams }: PageProps) {
                 <PendingRow label="Mensaje" value={request.mensaje} />
               ) : null}
             </dl>
-          ) : (
+          ) : null}
+
+          {view.kind === "form" ? (
             <div className="mt-5">
               <AccessRequestForm
                 email={context.email ?? ""}
-                app={app}
-                asksFuncion={requestAsksFuncion(app)}
+                apps={view.apps}
+                asksFuncion={view.apps.some(requestAsksFuncion)}
               />
             </div>
-          )}
+          ) : null}
 
           <div className="mt-6 flex flex-col items-center gap-3">
             {directoryUrl ? (
@@ -165,6 +201,40 @@ export default async function NoAccessPage({ searchParams }: PageProps) {
       </div>
     </div>
   );
+}
+
+function headingFor(view: NoAccessView, appsLabel: string): string {
+  if (view.kind === "pick") {
+    return "¿A qué necesitás entrar?";
+  }
+
+  if (view.kind === "pending") {
+    return view.apps.length > 1 ? "Solicitudes en revisión" : "Solicitud en revisión";
+  }
+
+  return `Pedí acceso a ${appsLabel}`;
+}
+
+function subheadingFor(
+  view: NoAccessView,
+  apps: ReadonlyArray<string>,
+  appsLabel: string,
+): string {
+  if (view.kind === "pick") {
+    return "Podés elegir una o las dos.";
+  }
+
+  const [only] = apps;
+  const deciders =
+    apps.length > 1
+      ? "quien administra cada aplicación"
+      : only === PORTAL_APP
+        ? "un productor o admin"
+        : `un admin de ${appsLabel}`;
+
+  return view.kind === "pending"
+    ? `La tiene que aprobar ${deciders}. Te avisamos por correo cuando esté lista.`
+    : `Completá tus datos y ${deciders} va a revisar tu solicitud.`;
 }
 
 function PendingRow({ label, value }: { label: string; value: string }) {
