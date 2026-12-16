@@ -5,7 +5,6 @@ import { ApexAccessRequestsBell } from "@/components/access-requests/apex-access
 import { Landing } from "@/components/landing/landing";
 import { listEffectiveAccessForUser } from "@/lib/acceso/accesos";
 import { APP_SUBDOMAINS, launcherApps } from "@/lib/acceso/catalog";
-import { PORTAL_APP } from "@/lib/acceso/portal";
 import { buildNoAccessPath } from "@/lib/access-requests/no-access";
 import { getApexAccessRequestReview } from "@/lib/access-requests/review";
 import { getUserContext } from "@/lib/auth";
@@ -53,7 +52,8 @@ export default async function Home({ searchParams }: PageProps) {
       case "open-app":
         redirect(buildSiblingAppUrl(host, APP_SUBDOMAINS[destination.app]));
       case "request-access":
-        redirect(`${portalUrl}${buildNoAccessPath(PORTAL_APP)}`);
+        // Nobody named an app here: the person picks on /no-access.
+        redirect(`${portalUrl}${buildNoAccessPath([])}`);
       case "render-landing": {
         const [review, { intent, notice }] = await Promise.all([
           superAdmin ? getApexAccessRequestReview() : null,
@@ -84,6 +84,6 @@ export default async function Home({ searchParams }: PageProps) {
   redirect(
     user.hasAccess
       ? getDefaultDashboardHrefForRole(user.role)
-      : buildNoAccessPath(PORTAL_APP),
+      : buildNoAccessPath([]),
   );
 }

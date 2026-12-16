@@ -82,22 +82,31 @@ export function appSubdomain(app: string): string {
   return APP_SUBDOMAINS[app as LauncherApp] ?? app;
 }
 
-export const REQUEST_DEFAULT_APP = "portal";
+// The apps a newcomer picks from on /no-access when nothing named one: they
+// can ask for one or both in a single Solicitud form.
+export const PICKABLE_REQUEST_APPS = [
+  { app: "portal", label: "Portal de producción" },
+  { app: "facturacion", label: "Facturación" },
+] as const;
 
-// The app a Solicitud asks for comes from `/no-access?app=` and the form's
-// hidden field, both user-editable: anything the auth_app catalog doesn't know
-// falls back to the portal. Never an authorization input — every Solicitud
-// still needs an approval.
-export function resolveRequestApp(
-  raw: string | null | undefined,
+export function pickableRequestLabel(app: string): string | null {
+  return PICKABLE_REQUEST_APPS.find((entry) => entry.app === app)?.label ?? null;
+}
+
+// The apps a Solicitud asks for come from `/no-access?app=` (repeatable) and
+// the form's hidden fields, both user-editable: anything the auth_app catalog
+// doesn't know is dropped, and an empty list means "ask the person". Never an
+// authorization input: every Solicitud still needs an approval.
+export function resolveRequestApps(
+  raw: ReadonlyArray<string>,
   knownApps: ReadonlyArray<string>,
-): string {
-  const app = raw?.trim().toLowerCase() ?? "";
-  return app && knownApps.includes(app) ? app : REQUEST_DEFAULT_APP;
+): string[] {
+  const apps = raw.map((value) => value.trim().toLowerCase());
+  return [...new Set(apps)].filter((app) => knownApps.includes(app));
 }
 
 // Función feeds the portal's grilla and its notification routing; no other app
 // asks for it.
 export function requestAsksFuncion(app: string): boolean {
-  return app === REQUEST_DEFAULT_APP;
+  return app === "portal";
 }

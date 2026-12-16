@@ -16,8 +16,9 @@ import { normalizeAccessTier } from "@/lib/roles";
 import { maybeNull } from "@/lib/utils";
 
 export type SubmitAccessRequestInput = {
-  // As submitted; the action checks it against the auth_app catalog.
-  app: string | null;
+  // As submitted, one per app asked for; the action checks them against the
+  // auth_app catalog.
+  apps: string[];
   fullName: string;
   phone: string;
   // Null when the form didn't ask; whether the app needs one is the action's
@@ -70,7 +71,7 @@ export function parseSubmitAccessRequest(
   }
 
   return parsed({
-    app: maybeNull(String(formData.get("app") ?? "")),
+    apps: formData.getAll("app").map(String),
     fullName,
     phone,
     funcion: funcion && isAccessRequestFuncion(funcion) ? funcion : null,

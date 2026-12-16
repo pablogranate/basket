@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { requestAsksFuncion, resolveRequestApp } from "@/lib/acceso/catalog";
+import { requestAsksFuncion, resolveRequestApps } from "@/lib/acceso/catalog";
 import {
   buildNoAccessPath,
   resolveNoAccessView,
@@ -12,35 +12,58 @@ import {
 
 const CATALOG = ["portal", "analytics", "incidencias", "facturacion"];
 
-// A Solicitud belongs to the app it came from (basket#198). The app arrives
-// from a URL and a hidden field, so everything unknown becomes the portal.
-describe("resolveRequestApp", () => {
-  it("keeps an app the catalog knows, case-insensitively", () => {
-    expect(resolveRequestApp("facturacion", CATALOG)).toBe("facturacion");
-    expect(resolveRequestApp(" Facturacion ", CATALOG)).toBe("facturacion");
+// A Solicitud belongs to the app it asks for (basket#198). The apps arrive
+// from a URL and hidden fields, so anything unknown is dropped; nothing left
+// means the person still has to pick.
+describe("resolveRequestApps", () => {
+  it("keeps the apps the catalog knows, once, case-insensitively", () => {
+    expect(resolveRequestApps(["portal", " Facturacion ", "portal"], CATALOG)).toEqual([
+      "portal",
+      "facturacion",
+    ]);
   });
 
-  it("falls back to the portal for a missing or unknown app", () => {
-    expect(resolveRequestApp(null, CATALOG)).toBe("portal");
-    expect(resolveRequestApp("", CATALOG)).toBe("portal");
-    expect(resolveRequestApp("evil", CATALOG)).toBe("portal");
+  it("drops unknown apps, leaving nothing to file when none is known", () => {
+    expect(resolveRequestApps(["evil", "facturacion"], CATALOG)).toEqual(["facturacion"]);
+    expect(resolveRequestApps(["", "evil"], CATALOG)).toEqual([]);
   });
 });
 
 describe("resolveNoAccessView", () => {
-  it("forwards someone who already holds the app", () => {
-    expect(resolveNoAccessView({ holdsApp: true, pending: true })).toBe("forward");
-    expect(resolveNoAccessView({ holdsApp: true, pending: false })).toBe("forward");
+  const standing = (app: string, holds = false, pending = false) => ({ app, holds, pending });
+
+  it("asks the person to pick when no app was named", () => {
+    expect(resolveNoAccessView([])).toEqual({ kind: "pick" });
   });
 
-  it("shows the summary for a pending Solicitud, the form otherwise", () => {
-    expect(resolveNoAccessView({ holdsApp: false, pending: true })).toBe("pending");
-    expect(resolveNoAccessView({ holdsApp: false, pending: false })).toBe("form");
+  it("forwards someone who already holds every app asked for", () => {
+    expect(resolveNoAccessView([standing("facturacion", true, true)])).toEqual({
+      kind: "forward",
+      app: "facturacion",
+    });
   });
 
-  it("keeps the app in the path", () => {
-    expect(buildNoAccessPath("portal")).toBe("/no-access?app=portal");
+  it("shows the form for the apps left without a Solicitud", () => {
+    expect(
+      resolveNoAccessView([standing("portal", true), standing("facturacion")]),
+    ).toEqual({ kind: "form", apps: ["facturacion"] });
+    expect(
+      resolveNoAccessView([standing("portal", false, true), standing("facturacion")]),
+    ).toEqual({ kind: "form", apps: ["facturacion"] });
+  });
+
+  it("reads as in review once every app left is pending", () => {
+    expect(
+      resolveNoAccessView([standing("portal", false, true), standing("facturacion", false, true)]),
+    ).toEqual({ kind: "pending", apps: ["portal", "facturacion"] });
+  });
+
+  it("keeps every app in the path, and none for the picker", () => {
     expect(buildNoAccessPath("facturacion")).toBe("/no-access?app=facturacion");
+    expect(buildNoAccessPath(["portal", "facturacion"])).toBe(
+      "/no-access?app=portal&app=facturacion",
+    );
+    expect(buildNoAccessPath([])).toBe("/no-access");
   });
 });
 
@@ -88,12 +111,14 @@ function submitForm(entries: Record<string, string>) {
 }
 
 describe("parseSubmitAccessRequest", () => {
-  it("accepts a form without Función and carries the app as submitted", () => {
-    const result = parseSubmitAccessRequest(submitForm({ app: "facturacion" }));
+  it("accepts a form without Función and carries every app as submitted", () => {
+    const formData = submitForm({ app: "facturacion" });
+    formData.append("app", "portal");
+    const result = parseSubmitAccessRequest(formData);
 
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    expect(result.input).toMatchObject({ app: "facturacion", funcion: null });
+    expect(result.input).toMatchObject({ apps: ["facturacion", "portal"], funcion: null });
     expect(result.input.ciudad).toBe("Córdoba, Argentina");
   });
 

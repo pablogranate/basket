@@ -27,7 +27,12 @@ vi.mock("@/lib/access-requests/portal-approval", () => ({
   approvePortalAccessRequest: vi.fn(),
 }));
 vi.mock("@/lib/audit", () => ({ writeAudit: vi.fn() }));
-vi.mock("@/lib/db/auth-client", () => ({ authDb: { name: "authDb" } }));
+vi.mock("@/lib/db/auth-client", () => {
+  const tx = { name: "tx" };
+  return {
+    authDb: { transaction: (work: (exec: typeof tx) => unknown) => work(tx) },
+  };
+});
 vi.mock("@/lib/db/client", () => ({ db: {} }));
 vi.mock("@/lib/email/mailer", () => ({ sendCollaboratorInviteEmail: vi.fn() }));
 vi.mock("@/lib/people/identity", () => ({ linkProfileToPerson: vi.fn() }));
@@ -57,8 +62,8 @@ function form(entries: Record<string, string>) {
   return formData;
 }
 
-// The submit action files the Solicitud for the app the form names, checked
-// against the catalog (basket#198).
+// The submit action files a Solicitud per app the form names, checked against
+// the catalog (basket#198).
 describe("submitAccessRequestAction", () => {
   beforeEach(() => {
     vi.mocked(requireUserContext).mockResolvedValue({
@@ -82,7 +87,7 @@ describe("submitAccessRequestAction", () => {
     );
 
     expect(mockedSubmit).toHaveBeenCalledWith(
-      { name: "authDb" },
+      { name: "tx" },
       expect.objectContaining({ userId: "user-1", app: "facturacion", funcion: null }),
     );
     expect(vi.mocked(notifyAccessRequest)).toHaveBeenCalledWith(
@@ -112,12 +117,41 @@ describe("submitAccessRequestAction", () => {
     expect(vi.mocked(telemetry.trackServerEvent)).not.toHaveBeenCalled();
   });
 
-  it("files an unknown app as a portal Solicitud", async () => {
-    await submitAccessRequestAction(form({ app: "evil", funcion: "Relator" }));
+  it("files one Solicitud per app asked for, each notified to its own app", async () => {
+    const formData = form({ app: "portal", funcion: "Relator" });
+    formData.append("app", "facturacion");
+
+    await submitAccessRequestAction(formData);
 
     expect(mockedSubmit).toHaveBeenCalledWith(
       expect.anything(),
       expect.objectContaining({ app: "portal", funcion: "Relator" }),
+    );
+    expect(mockedSubmit).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ app: "facturacion", funcion: null }),
+    );
+    expect(vi.mocked(notifyAccessRequest)).toHaveBeenCalledWith(
+      expect.objectContaining({ app: "facturacion", appLabel: "Facturación" }),
+    );
+    expect(mockedRedirect).toHaveBeenCalledWith(
+      expect.objectContaining({
+        intent: "success",
+        redirectTo: "/no-access?app=portal&app=facturacion",
+      }),
+    );
+  });
+
+  it("files nothing for an unknown app and sends the person back to pick", async () => {
+    await submitAccessRequestAction(form({ app: "evil", funcion: "Relator" }));
+
+    expect(mockedSubmit).not.toHaveBeenCalled();
+    expect(mockedRedirect).toHaveBeenCalledWith(
+      expect.objectContaining({
+        intent: "error",
+        notice: "Elegí a qué querés entrar.",
+        redirectTo: "/no-access",
+      }),
     );
   });
 
