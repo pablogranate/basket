@@ -62,9 +62,6 @@ importers:
       postgres:
         specifier: ^3.4.9
         version: 3.4.9
-      rate-limiter-flexible:
-        specifier: ^11.1.0
-        version: 11.2.0
       react:
         specifier: 19.2.3
         version: 19.2.3
@@ -2824,9 +2821,6 @@ packages:
 
   raf@3.4.1:
     resolution: {integrity: sha512-Sq4CW4QhwOHE8ucn6J34MqtZCeWFP2aQSmrlroYgqAV1PjStIhJXxYuTgUIfkEk7zTLjmIjLmU5q+fbD1NnOJA==}
-
-  rate-limiter-flexible@11.2.0:
-    resolution: {integrity: sha512-L0eIK+BmFMi6NcvmtEg7RSswOFKi9MMD5RhBIypFfOve+G6Jl1Xbb8qEHgK3uRzNtkOFYF0L9f7P4rSf2PnUVw==}
 
   react-dom@19.2.3:
     resolution: {integrity: sha512-yELu4WmLPw5Mr/lmeEpox5rw3RETacE++JgHqQzd2dg+YbJuat3jH4ingc+WPZhxaoFzdv9y33G+F7Nl5O0GBg==}
@@ -5744,8 +5738,6 @@ snapshots:
     dependencies:
       performance-now: 2.1.0
     optional: true
-
-  rate-limiter-flexible@11.2.0: {}
 
   react-dom@19.2.3(react@19.2.3):
     dependencies:

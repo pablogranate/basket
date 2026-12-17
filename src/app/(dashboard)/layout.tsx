@@ -21,7 +21,6 @@ import { getUserContext, type UserContext } from "@/lib/auth";
 import { getAccessRequestReview } from "@/lib/access-requests/review";
 import { can } from "@/lib/roles";
 import { getActiveAnnouncement } from "@/lib/data/announcements";
-import { appEnv } from "@/lib/env";
 import { getFichaCompletionPrompt } from "@/lib/people/ficha-completion-data";
 import { reportError } from "@/lib/log";
 
@@ -39,23 +38,17 @@ export default async function DashboardLayout({
     getUserContext(),
     getActiveAnnouncement(null),
   ]);
-  const announcement = user?.userId ? activeAnnouncement : null;
-  const allowsGuestMiJornada = appEnv.allowGuestMiJornadaAccess && !user?.userId;
 
-  if (!user?.userId && !allowsGuestMiJornada) {
+  if (!user.userId) {
     redirect("/login");
   }
 
   // Authenticated without a portal Acceso: opening the portal is asking for it.
-  if (user?.userId && !user.hasAccess) {
+  if (!user.hasAccess) {
     redirect(buildNoAccessPath(PORTAL_APP));
   }
 
-  if (
-    user?.userId &&
-    pathname &&
-    !isDashboardPathAllowedForRole(pathname, user.role)
-  ) {
+  if (pathname && !isDashboardPathAllowedForRole(pathname, user.role)) {
     redirect("/mi-jornada");
   }
 
@@ -68,14 +61,11 @@ export default async function DashboardLayout({
     <FichaCompletionModalClient {...fichaCompletion} />
   ) : null;
 
-  const collaboratorExperience =
-    allowsGuestMiJornada || isCollaboratorLimitedRole(user?.role);
-
-  if (collaboratorExperience) {
+  if (isCollaboratorLimitedRole(user.role)) {
     return (
       <CollaboratorShell
         user={user}
-        announcement={announcement}
+        announcement={activeAnnouncement}
         landingUrl={landingUrl}
       >
         {children}
@@ -98,7 +88,7 @@ export default async function DashboardLayout({
   return (
     <DashboardShell
       user={user}
-      announcement={announcement}
+      announcement={activeAnnouncement}
       landingUrl={landingUrl}
       accessRequests={accessRequests}
     >

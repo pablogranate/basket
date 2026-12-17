@@ -38,7 +38,7 @@ import type { RoleRow } from "@/lib/database.types";
 import type { TeamDirectoryItem } from "@/lib/team-directory";
 
 // Dashboard path each section mirrors for authorization. `mi-jornada` is open to
-// every authenticated role (and guests in demo mode), so it is not gated here.
+// every authenticated role, so it is not gated here.
 const SECTION_DASHBOARD_PATH: Record<
   Exclude<SectionKey, "mi-jornada">,
   string

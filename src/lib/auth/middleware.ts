@@ -13,13 +13,6 @@ import { resolveSessionCookiePrefix } from "@/lib/auth/cookie-domain";
 
 const SESSION_COOKIE_PREFIX = resolveSessionCookiePrefix(appEnv.betterAuthUrl);
 
-function isGuestMiJornadaPath(pathname: string) {
-  return (
-    appEnv.allowGuestMiJornadaAccess &&
-    (pathname === "/mi-jornada" || pathname === "/api/ai/section")
-  );
-}
-
 function isPublicPath(pathname: string) {
   return (
     pathname === "/login" ||
@@ -69,7 +62,7 @@ export async function updateSession(request: NextRequest) {
     return new NextResponse(null, { status: 404 });
   }
 
-  if (hasSession || isPublicPath(pathname) || isGuestMiJornadaPath(pathname)) {
+  if (hasSession || isPublicPath(pathname)) {
     return response;
   }
 

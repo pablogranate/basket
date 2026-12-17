@@ -189,23 +189,20 @@ function DayAssignmentsFallback() {
 
 export default async function CollaboratorDayPage() {
   const user = await getUserContext();
-  const guestMode = appEnv.allowGuestMiJornadaAccess && !user.userId;
   const fallbackCollaboratorName =
-    user.profile?.full_name?.trim() || "Modo invitado";
+    user.profile?.full_name?.trim() || user.email?.split("@")[0] || "";
 
   // Started, not awaited: the greeting below paints from the session alone while
   // this resolves, and both suspended regions share the one promise rather than
   // reading twice.
-  const dataPromise = guestMode
-    ? Promise.resolve<CollaboratorDayData>(EMPTY_DAY_DATA)
-    : getCollaboratorDayData(user, {
-      profileId: user.profileId,
-      email: user.email,
-      profileName: user.profile?.full_name ?? null,
-    }).catch((error) => {
-      reportError(error, "CollaboratorDayPage");
-      return EMPTY_DAY_DATA as CollaboratorDayData;
-    });
+  const dataPromise = getCollaboratorDayData(user, {
+    profileId: user.profileId,
+    email: user.email,
+    profileName: user.profile?.full_name ?? null,
+  }).catch((error) => {
+    reportError(error, "CollaboratorDayPage");
+    return EMPTY_DAY_DATA as CollaboratorDayData;
+  });
 
   // The greeting is the LCP element, so it names the collaborator from their
   // profile instead of waiting on the linked `people` row it used to prefer. The
