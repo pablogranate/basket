@@ -1,15 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-// Guests reach this route only with the mi-jornada guest flag on; read at import.
-vi.hoisted(() => {
-  process.env.ALLOW_GUEST_MI_JORNADA = "true";
-});
-
 import {
   isSectionAllowedForContext,
   resolveSectionAiContext,
 } from "@/lib/ai/section-context";
-import { consumeGuestRateLimit } from "@/lib/api/rate-limit";
 import { getUserContext } from "@/lib/auth";
 import { getGeminiRuntimeConfig } from "@/lib/settings";
 import { makeGuestContext, makeUserContext } from "@/test/fixtures/user-context";
@@ -23,11 +17,6 @@ vi.mock("@/lib/settings", () => ({
   getGeminiRuntimeConfig: vi.fn(),
 }));
 
-vi.mock(import("@/lib/api/rate-limit"), async (importOriginal) => ({
-  ...(await importOriginal()),
-  consumeGuestRateLimit: vi.fn(),
-}));
-
 // Stub the two server-side helpers so the route never touches the DB. The real
 // `sectionRefSchema` (from @/lib/ai/section-keys) stays in play, so the route
 // validates section refs exactly as it does in production.
@@ -38,7 +27,6 @@ vi.mock("@/lib/ai/section-context", () => ({
 
 const mockedGetUserContext = vi.mocked(getUserContext);
 const mockedGetGeminiRuntimeConfig = vi.mocked(getGeminiRuntimeConfig);
-const mockedConsumeGuestRateLimit = vi.mocked(consumeGuestRateLimit);
 const mockedIsSectionAllowed = vi.mocked(isSectionAllowedForContext);
 const mockedResolveContext = vi.mocked(resolveSectionAiContext);
 
@@ -57,8 +45,6 @@ function buildRequest(body: Record<string, unknown>) {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      "x-forwarded-for": "198.51.100.7",
-      "x-real-ip": "203.0.113.9",
     },
     body: JSON.stringify(body),
   });
@@ -79,19 +65,13 @@ describe("api/ai/section POST", () => {
     vi.clearAllMocks();
   });
 
-  it("returns 429 for a guest over the rate limit (handler not reached)", async () => {
+  it("rejects a caller without a session (401)", async () => {
     mockedGetUserContext.mockResolvedValue(makeGuestContext());
-    mockedConsumeGuestRateLimit.mockResolvedValue({
-      allowed: false,
-      remainingPoints: 0,
-      msBeforeNext: 60000,
-    });
     const { POST } = await import("../route");
 
     const response = await POST(buildRequest(refBody()), noParams);
 
-    expect(response.status).toBe(429);
-    expect(mockedConsumeGuestRateLimit).toHaveBeenCalledWith("203.0.113.9");
+    expect(response.status).toBe(401);
     expect(mockedResolveContext).not.toHaveBeenCalled();
     expect(mockedGetGeminiRuntimeConfig).not.toHaveBeenCalled();
   });
@@ -111,12 +91,7 @@ describe("api/ai/section POST", () => {
   });
 
   it("rejects a section the caller is not authorized to see (403)", async () => {
-    mockedGetUserContext.mockResolvedValue(makeGuestContext());
-    mockedConsumeGuestRateLimit.mockResolvedValue({
-      allowed: true,
-      remainingPoints: 4,
-      msBeforeNext: 0,
-    });
+    mockedGetUserContext.mockResolvedValue(makeUserContext({ role: "collaborator" }));
     mockedIsSectionAllowed.mockReturnValue(false);
     const { POST } = await import("../route");
 
@@ -141,7 +116,6 @@ describe("api/ai/section POST", () => {
 
     // No client blob is trusted: the route derived the dataset itself.
     expect(mockedResolveContext).toHaveBeenCalledTimes(1);
-    expect(mockedConsumeGuestRateLimit).not.toHaveBeenCalled();
     // Missing Gemini key short-circuits to 400 after the rebuild.
     expect(response.status).toBe(400);
   });

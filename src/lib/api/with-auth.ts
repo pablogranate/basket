@@ -10,10 +10,7 @@ type WithAuthOptions = {
   // The route pattern (`/api/gates/[app]`): the `route` of the request's line.
   route: string;
   capability?: Capability;
-  // Signed-in callers also need the portal Acceso; guests are still governed by
-  // allowGuest.
   requireAccess?: boolean;
-  allowGuest?: boolean;
 };
 
 type RouteContext = { params: Promise<Record<string, string>> };
@@ -45,7 +42,7 @@ export function withAuth<C = RouteContext>(
   return withRequestLog<Request, C>(options.route, async (request, routeContext) => {
     const context = await getUserContext();
 
-    if (!context.userId && !options.allowGuest) {
+    if (!context.userId) {
       rejectRequest("no_session");
       return NextResponse.json(
         { error: "Tu sesión no está activa para usar este endpoint." },
@@ -53,7 +50,7 @@ export function withAuth<C = RouteContext>(
       );
     }
 
-    if (context.userId && !isAuthorized(context, options)) {
+    if (!isAuthorized(context, options)) {
       rejectRequest("no_access");
       return NextResponse.json(
         { error: "No tenes permisos para usar este endpoint." },

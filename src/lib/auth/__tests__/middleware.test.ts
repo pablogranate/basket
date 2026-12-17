@@ -48,3 +48,16 @@ describe("updateSession /logout", () => {
     expect(response.headers.get("location")).toBeNull();
   });
 });
+
+// A collaborator whose browser lost the session cookie must land on the login,
+// not on an empty Mi jornada that reads as "no matches".
+describe("updateSession /mi-jornada", () => {
+  it("sends a session-less request to the login and back", async () => {
+    const response = await updateSession(
+      request("portal.basket-app.com", "/mi-jornada", { session: false }),
+    );
+    const location = new URL(response.headers.get("location") ?? "");
+    expect(location.pathname).toBe("/login");
+    expect(location.searchParams.get("redirectTo")).toBe("/mi-jornada");
+  });
+});

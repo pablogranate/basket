@@ -7,10 +7,8 @@ import {
   resolveSectionAiContext,
 } from "@/lib/ai/section-context";
 import { sectionRefSchema } from "@/lib/ai/section-keys";
-import { consumeGuestRateLimit, getGuestRateLimitKey } from "@/lib/api/rate-limit";
 import { withAuth } from "@/lib/api/with-auth";
 import { AI_COPY } from "@/lib/copy";
-import { appEnv } from "@/lib/env";
 import { getGeminiRuntimeConfig } from "@/lib/settings";
 import { upstreamDetail } from "@/lib/log";
 
@@ -38,19 +36,7 @@ type GeminiResponse = {
 export const POST = withAuth({
   route: "/api/ai/section",
   requireAccess: true,
-  allowGuest: appEnv.allowGuestMiJornadaAccess,
 }, async (request, ctx) => {
-  if (!ctx.userId) {
-    const limit = await consumeGuestRateLimit(getGuestRateLimitKey(request));
-
-    if (!limit.allowed) {
-      return NextResponse.json(
-        { error: "Demasiadas solicitudes, intenta más tarde." },
-        { status: 429 },
-      );
-    }
-  }
-
   const payload = requestSchema.safeParse(await request.json());
 
   if (!payload.success) {
